@@ -1,0 +1,992 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Flappy Bird - Nature Edition</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #222;
+      font-family: "Press Start 2P", cursive;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      color: white;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    #game-container {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      background: #70c5ce;
+      /* Sky Blue */
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .ui-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 30;
+      background: rgba(0, 0, 0, 0.2);
+      backdrop-filter: blur(2px);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      width: 90%;
+      max-width: 500px;
+    }
+
+    .btn {
+      background: #e86101;
+      border: 4px solid #fff;
+      color: white;
+      font-family: "Press Start 2P", cursive;
+      padding: 20px;
+      font-size: 20px;
+      cursor: pointer;
+      text-transform: uppercase;
+      box-shadow: 0 6px 0 #bc4c00;
+      border-radius: 8px;
+      transition: all 0.1s;
+      pointer-events: auto;
+      width: 100%;
+    }
+
+    .btn:hover {
+      background: #ff7417;
+    }
+
+    .btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #bc4c00;
+    }
+
+    .btn-secondary {
+      background: #56ad29;
+      box-shadow: 0 6px 0 #3d7c1d;
+    }
+
+    .btn-secondary:active {
+      box-shadow: 0 2px 0 #3d7c1d;
+    }
+
+    h1 {
+      font-size: clamp(32px, 8vw, 64px);
+      color: #fff;
+      text-shadow: 4px 4px 0 #543847;
+      margin-bottom: 30px;
+      text-align: center;
+      animation: floatingTitle 3s ease-in-out infinite;
+      line-height: 1.2;
+    }
+
+    @keyframes floatingTitle {
+
+      0%,
+      100% {
+        transform: translateY(0);
+      }
+
+      50% {
+        transform: translateY(-10px);
+      }
+    }
+
+    .score-big {
+      font-size: clamp(48px, 15vw, 80px);
+      position: absolute;
+      top: 10%;
+      width: 100%;
+      text-align: center;
+      text-shadow: 4px 4px 0 #000;
+      z-index: 25;
+      color: white;
+      pointer-events: none;
+    }
+
+    #scoreboard {
+      background: #ded895;
+      border: 5px solid #543847;
+      width: 90%;
+      max-width: 450px;
+      padding: 20px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      box-shadow: 0 10px 0 rgba(0, 0, 0, 0.3);
+      color: #543847;
+      box-sizing: border-box;
+    }
+
+    .info-panel {
+      background: #ded895;
+      border: 5px solid #543847;
+      width: 90%;
+      max-width: 600px;
+      padding: 20px;
+      border-radius: 12px;
+      color: #543847;
+      text-align: center;
+      font-size: 16px;
+      line-height: 1.6;
+      box-sizing: border-box;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+
+    .info-panel h2 {
+      font-size: 24px;
+      margin-top: 0;
+    }
+
+    .info-panel p {
+      margin: 10px 0;
+    }
+
+    .developer-list {
+      list-style: none;
+      padding: 0;
+      margin: 15px 0;
+    }
+
+    .developer-list li {
+      margin: 5px 0;
+      font-weight: bold;
+    }
+
+    .mt-10 {
+      margin-top: 10px;
+    }
+
+    .score-column {
+      text-align: center;
+      flex: 1;
+    }
+
+    .score-column.border-right {
+      border-right: 3px solid #cbb968;
+    }
+
+    .score-label {
+      color: #e86101;
+      font-size: 16px;
+      margin-bottom: 8px;
+    }
+
+    .score-value {
+      font-size: 32px;
+    }
+
+    /* Volume Control Styling */
+    #volume-container {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      z-index: 100;
+      background: rgba(84, 56, 71, 0.85);
+      padding: 12px;
+      border-radius: 50px;
+      border: 3px solid #fff;
+      display: flex;
+      align-items: center;
+      gap: 0;
+      pointer-events: auto;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+      transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      width: 45px;
+      height: 45px;
+      overflow: hidden;
+      justify-content: center;
+      box-sizing: border-box;
+    }
+
+    #volume-container:hover {
+      width: 180px;
+      gap: 12px;
+      padding: 12px 20px;
+      background: rgba(84, 56, 71, 1);
+    }
+
+    .volume-icon {
+      font-size: 20px;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      min-width: 24px;
+      text-align: center;
+    }
+
+    #volume-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 0;
+      opacity: 0;
+      height: 8px;
+      background: #ded895;
+      border-radius: 5px;
+      outline: none;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    #volume-container:hover #volume-slider {
+      width: 100px;
+      opacity: 1;
+    }
+
+    /* Pause Control Styling */
+    #pause-btn {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      z-index: 100;
+      background: rgba(84, 56, 71, 0.85);
+      width: 45px;
+      height: 45px;
+      border-radius: 50%;
+      border: 3px solid #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      font-size: 20px;
+      color: white;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+      transition: all 0.2s ease;
+      pointer-events: auto;
+    }
+
+    #pause-btn:hover {
+      transform: scale(1.1);
+      background: rgba(84, 56, 71, 1);
+    }
+
+    #pause-screen h1 {
+      margin-bottom: 40px;
+      color: #f7d012;
+    }
+
+    #volume-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      background: #e86101;
+      border: 2px solid #fff;
+      border-radius: 50%;
+      cursor: pointer;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    }
+
+    #volume-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      background: #e86101;
+      border: 2px solid #fff;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="game-container">
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="hud-score" class="score-big hidden">0</div>
+
+    <!-- Volume Control -->
+    <div id="volume-container" title="ปรับระดับเสียง">
+      <span class="volume-icon" id="mute-btn">🔊</span>
+      <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="0.5" aria-label="ปรับระดับเสียง">
+    </div>
+
+    <!-- Pause Button -->
+    <div id="pause-btn" class="hidden" title="หยุดเกม">⏸</div>
+
+    <!-- Main Menu -->
+    <div id="start-screen" class="ui-layer interactive">
+      <h1>FLAPPY<br />NATURE</h1>
+      <div class="btn-group">
+        <button id="btn-play" class="btn">ເລີ່ມເກມ</button>
+        <button id="btn-how" class="btn btn-secondary">ວິທີຫລິ້ນ</button>
+        <button id="btn-credits" class="btn btn-secondary">ນັກພັດທະນາເກມ ແລະ ອາຈານ</button>
+      </div>
+    </div>
+
+    <!-- How to Play Screen -->
+    <div id="how-screen" class="ui-layer interactive hidden">
+      <div class="info-panel">
+        <h2>ວິທີຫຼິ້ນ</h2>
+        <p>ບິນໄປເພື່ອຜ່ານທໍ່</p>
+        <p>ຫຼີກລ້ຽງພື້ນດິນ ແລະ ອຸປະສັກ!</p>
+        <p>ການຄວບຄຸມ: SPACE ຫຼື ກົດເມົ້າ ເພື່ອໂດດ</p>
+        <p>ປຸ່ມລັດ (Keyboard Shortcuts): ກົດ P ຫຼື Esc ເພື່ອຢຸດເກມ ຫຼື ເລີ່ມຫຼິ້ນຕໍ່</p>
+
+        <button class="btn btn-back mt-10">BACK</button>
+      </div>
+    </div>
+
+    <!-- Credits Screen -->
+    <div id="credits-screen" class="ui-layer interactive hidden">
+      <div class="info-panel">
+        <h2>ນັກພັດທະນາເກມ ແລະ ອາຈານ</h2>
+        <ul class="developer-list">
+          <li>ສອນໂດຍ: ຮສ.ປອ.ລັດສະໝີ ຈິດຕະວົງ</li>
+          <li>ທ້າວ ສາຍສະໝອນ ໄຊຍະສອນ 2CW2</li>
+          <li>ທ້າວ ອານົນ 2CW2</li>
+          <li>ທ້າວ ຈະເລິນ 2CW2</li>
+        </ul>
+        <p>THANK YOU FOR PLAYING!</p>
+        <button class="btn btn-back mt-10">BACK</button>
+      </div>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="gameover-screen" class="ui-layer interactive hidden">
+      <h1>GAME OVER</h1>
+      <div id="scoreboard">
+        <div class="score-column border-right">
+          <div class="score-label">ຄະແນນ</div>
+          <div id="end-score" class="score-value">0</div>
+        </div>
+        <div class="score-column">
+          <div class="score-label">ຄະແນນສູງສຸດ</div>
+          <div id="best-score" class="score-value">0</div>
+        </div>
+      </div>
+      <div class="btn-group">
+        <button id="btn-restart" class="btn">
+          ເລີ່ມເກມໃໝ່
+        </button>
+        <button id="btn-main-menu" class="btn btn-secondary">
+          ກັບໄປຫນ້າຫລັກ
+        </button>
+      </div>
+    </div>
+
+    <!-- Pause Screen -->
+    <div id="pause-screen" class="ui-layer interactive hidden">
+      <h1>ຢຸດຊົ່ວຄາວ</h1>
+      <div class="btn-group">
+        <button id="btn-resume" class="btn">ຫຼິ້ນຕໍ່</button>
+        <button id="btn-pause-restart" class="btn btn-secondary">ເລີ່ມເກມໃໝ່</button>
+        <button id="btn-pause-main" class="btn btn-secondary">ກັບໄປໜ້າຫຼັກ</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    // Audio Assets
+    const sounds = {
+      bgm: new Audio("bgm.mp3"),
+      menu: new Audio("menu.mp3"),
+      jump: new Audio("jump.wav"),
+      score: new Audio("score.wav"),
+      hit: new Audio("hit.wav"),
+    };
+
+    // Volume Management
+    let globalVolume = localStorage.getItem("flappyVolume") !== null
+      ? parseFloat(localStorage.getItem("flappyVolume"))
+      : 0.5;
+
+    function updateVolume(value) {
+      globalVolume = value;
+      localStorage.setItem("flappyVolume", value);
+
+      const v = parseFloat(value);
+      sounds.bgm.volume = v;
+      sounds.menu.volume = v;
+      sounds.jump.volume = Math.min(1, v * 1.2); // Sfx slightly louder
+      sounds.score.volume = Math.min(1, v * 1.2);
+      sounds.hit.volume = Math.min(1, v * 1.2);
+
+      // Update Icon
+      const icon = document.getElementById("mute-btn");
+      if (v === 0) icon.innerText = "🔇";
+      else if (v < 0.5) icon.innerText = "🔉";
+      else icon.innerText = "🔊";
+    }
+
+    const volSlider = document.getElementById("volume-slider");
+    volSlider.value = globalVolume;
+    updateVolume(globalVolume);
+
+    volSlider.oninput = (e) => updateVolume(e.target.value);
+
+    document.getElementById("mute-btn").onclick = () => {
+      if (globalVolume > 0) {
+        volSlider.dataset.prevVolume = globalVolume;
+        volSlider.value = 0;
+        updateVolume(0);
+      } else {
+        const prev = volSlider.dataset.prevVolume || 0.5;
+        volSlider.value = prev;
+        updateVolume(prev);
+      }
+    };
+
+    sounds.bgm.loop = true;
+    sounds.menu.loop = true;
+
+    let frames = 0;
+    let score = 0;
+    let highScore = localStorage.getItem("flappyNatureScore") || 0;
+    let gameState = "START";
+    let isPaused = false;
+    let gameSpeed = 3.5;
+    const gravity = 0.18;
+    const jumpStrength = 6.5;
+
+    let viewHeight = 800;
+    let viewWidth = 0;
+    let gameScale = 1;
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      gameScale = canvas.height / viewHeight;
+      viewWidth = canvas.width / gameScale;
+
+      // Re-init elements if game is in START or GAMEOVER
+      if (gameState !== "PLAYING") {
+        natureBg.init();
+        bird.init();
+      }
+    }
+    window.addEventListener("resize", resize);
+
+    const natureBg = {
+      clouds: [],
+      hills: [],
+      init: function () {
+        this.clouds = [];
+        this.hills = [];
+        for (let i = 0; i < 10; i++) {
+          this.clouds.push({
+            x: Math.random() * viewWidth,
+            y: 50 + Math.random() * 200,
+            w: 80 + Math.random() * 80,
+            s: 0.1 + Math.random() * 0.3,
+          });
+        }
+        for (let i = 0; i < 5; i++) {
+          this.hills.push({
+            x: i * (viewWidth / 2),
+            y: viewHeight - 100,
+            w: viewWidth * 0.8,
+            h: 120 + Math.random() * 100,
+            s: 0.6,
+          });
+        }
+      },
+      draw: function () {
+        // Clouds
+        ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+        this.clouds.forEach((c) => {
+          ctx.beginPath();
+          ctx.arc(c.x, c.y, c.w / 2, 0, Math.PI * 2);
+          ctx.arc(
+            c.x + c.w * 0.3,
+            c.y - c.w * 0.1,
+            c.w / 2.5,
+            0,
+            Math.PI * 2,
+          );
+          ctx.arc(
+            c.x - c.w * 0.3,
+            c.y - c.w * 0.1,
+            c.w / 2.5,
+            0,
+            Math.PI * 2,
+          );
+          ctx.fill();
+          c.x = c.x - c.s < -c.w ? viewWidth + c.w : c.x - c.s;
+        });
+
+        // Hills
+        this.hills.forEach((h, i) => {
+          ctx.fillStyle = i % 2 === 0 ? "#82c86e" : "#94d37d";
+          ctx.beginPath();
+          ctx.ellipse(
+            h.x + h.w / 2,
+            viewHeight - 100,
+            h.w,
+            h.h,
+            0,
+            Math.PI,
+            0,
+          );
+          ctx.fill();
+          if (gameState === "PLAYING")
+            h.x = h.x - h.s < -h.w ? viewWidth : h.x - h.s;
+        });
+      },
+    };
+
+    const bird = {
+      x: 0,
+      y: 0,
+      w: 46,
+      h: 34,
+      velocity: 0,
+      rotation: 0,
+      flapFrame: 0,
+      init: function () {
+        this.x = viewWidth * 0.25; // 25% of screen width
+        this.y = viewHeight / 3;
+        this.velocity = 0;
+        this.rotation = 0;
+      },
+      draw: function () {
+        ctx.save();
+        ctx.translate(this.x + this.w / 2, this.y + this.h / 2);
+        if (gameState === "PLAYING") {
+          this.rotation = Math.min(
+            Math.PI / 3,
+            Math.max(-Math.PI / 6, this.velocity * 0.1),
+          );
+        } else {
+          this.rotation = 0;
+        }
+        ctx.rotate(this.rotation);
+
+        // Body
+        ctx.fillStyle = "#f7d012";
+        ctx.strokeStyle = "#4d3301";
+        ctx.lineWidth = 3;
+        this.roundRect(
+          -this.w / 2,
+          -this.h / 2,
+          this.w,
+          this.h,
+          12,
+          true,
+          true,
+        );
+
+        // Eye
+        ctx.fillStyle = "white";
+        ctx.beginPath();
+        ctx.arc(12, -8, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "black";
+        ctx.beginPath();
+        ctx.arc(15, -8, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Beak
+        ctx.fillStyle = "#f7941d";
+        this.roundRect(12, 2, 20, 14, 5, true, true);
+        ctx.beginPath();
+        ctx.moveTo(12, 9);
+        ctx.lineTo(32, 9);
+        ctx.stroke();
+
+        // Wing
+        const flap = Math.sin(this.flapFrame) * 12;
+        ctx.fillStyle = "#fff";
+        this.roundRect(-24, -4 + flap / 2, 26, 18 + flap, 10, true, true);
+
+        ctx.restore();
+      },
+      update: function () {
+        if (gameState === "PLAYING") {
+          this.velocity += gravity;
+          this.y += this.velocity;
+          this.flapFrame += 0.35;
+        } else if (gameState === "START") {
+          this.y = viewHeight / 2 + Math.sin(frames * 0.1) * 15;
+          this.flapFrame += 0.15;
+        }
+      },
+      flap: function () {
+        this.velocity = -jumpStrength;
+        playSound("jump");
+      },
+      roundRect: function (x, y, w, h, r, f, s) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+        if (f) ctx.fill();
+        if (s) ctx.stroke();
+      },
+    };
+
+    const pipes = {
+      items: [],
+      w: 100,
+      gap: 220,
+      draw: function () {
+        this.items.forEach((p) => {
+          this.drawPipe(p.x, 0, p.top, true);
+          this.drawPipe(
+            p.x,
+            p.top + this.gap,
+            viewHeight - (p.top + this.gap) - fg.h,
+            false,
+          );
+        });
+      },
+      drawPipe: function (x, y, h, isTop) {
+        ctx.lineWidth = 4;
+        let grad = ctx.createLinearGradient(x, 0, x + this.w, 0);
+        grad.addColorStop(0, "#538021");
+        grad.addColorStop(0.3, "#73bf2e");
+        grad.addColorStop(0.7, "#9ce659");
+        grad.addColorStop(1, "#538021");
+
+        ctx.fillStyle = grad;
+        ctx.fillRect(x, y, this.w, h);
+        ctx.strokeStyle = "#4d3301";
+        ctx.strokeRect(x, isTop ? -10 : y, this.w, isTop ? h + 10 : h + 10);
+
+        // Pipe Cap
+        let capY = isTop ? y + h - 45 : y;
+        ctx.fillRect(x - 8, capY, this.w + 16, 45);
+        ctx.strokeRect(x - 8, capY, this.w + 16, 45);
+      },
+      update: function () {
+        if (frames % 120 === 0) {
+          let h =
+            Math.random() * (viewHeight - fg.h - this.gap - 200) + 100;
+          this.items.push({ x: viewWidth, top: h, passed: false });
+        }
+        this.items.forEach((p, i) => {
+          p.x -= gameSpeed;
+          if (p.x + this.w < -50) this.items.splice(i, 1);
+
+          // Collision
+          if (bird.x + bird.w - 8 > p.x && bird.x + 8 < p.x + this.w) {
+            if (bird.y + 8 < p.top || bird.y + bird.h - 8 > p.top + this.gap)
+              gameOver();
+          }
+
+          // Score
+          if (!p.passed && p.x + this.w < bird.x) {
+            p.passed = true;
+            score++;
+            document.getElementById("hud-score").innerText = score;
+            playSound("score");
+          }
+        });
+      },
+    };
+
+    const fg = {
+      h: 112,
+      x: 0,
+      draw: function () {
+        const y = viewHeight - this.h;
+
+        // 1. Dirt Background (Gradient)
+        let dirtGrad = ctx.createLinearGradient(0, y, 0, viewHeight);
+        dirtGrad.addColorStop(0, "#ded895");
+        dirtGrad.addColorStop(1, "#c5bc72");
+        ctx.fillStyle = dirtGrad;
+        ctx.fillRect(0, y, viewWidth, this.h);
+
+        // 2. Dirt Pattern (Detailed Stripes)
+        ctx.fillStyle = "rgba(0,0,0,0.07)";
+        const patW = 30;
+        const offset = this.x % patW;
+        for (let i = offset - patW; i < viewWidth + patW; i += patW) {
+          ctx.beginPath();
+          ctx.moveTo(i, y + 26);
+          ctx.lineTo(i + 15, y + 26);
+          ctx.lineTo(i - 10, viewHeight);
+          ctx.lineTo(i - 25, viewHeight);
+          ctx.fill();
+        }
+
+        // 3. Grass Layer (High Quality)
+        const grassH = 26;
+
+        // Base Grass
+        ctx.fillStyle = "#73bf2e";
+        ctx.fillRect(0, y, viewWidth, grassH);
+
+        // Grass Highlights (Top edge)
+        ctx.fillStyle = "#9ce659";
+        ctx.fillRect(0, y, viewWidth, 5);
+
+        // Grass Shadows (Bottom edge of grass strip)
+        ctx.fillStyle = "#55ad29";
+        ctx.fillRect(0, y + grassH - 5, viewWidth, 5);
+
+        // Detailed Grass Blades Pattern
+        ctx.fillStyle = "#55ad29";
+        const bladeW = 16;
+        const bOffset = this.x % bladeW;
+        for (
+          let i = bOffset - bladeW;
+          i < viewWidth + bladeW;
+          i += bladeW
+        ) {
+          ctx.beginPath();
+          ctx.moveTo(i, y + 5);
+          ctx.lineTo(i + 4, y + 15);
+          ctx.lineTo(i + 8, y + 5);
+          ctx.fill();
+        }
+
+        // 4. Borders
+        ctx.strokeStyle = "#543847";
+        ctx.lineWidth = 3;
+
+        // Top Border
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(viewWidth, y);
+        ctx.stroke();
+
+        // Grass/Dirt Separator
+        ctx.beginPath();
+        ctx.moveTo(0, y + grassH);
+        ctx.lineTo(viewWidth, y + grassH);
+        ctx.stroke();
+
+        if (gameState === "PLAYING") this.x -= gameSpeed;
+      },
+    };
+
+    function loop() {
+      ctx.fillStyle = "#70c5ce";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.save();
+      ctx.scale(gameScale, gameScale);
+
+      natureBg.draw();
+
+      if (gameState === "PLAYING" && !isPaused) {
+        pipes.update();
+        bird.update();
+        if (bird.y + bird.h >= viewHeight - fg.h) gameOver();
+        frames++;
+      } else if (gameState === "START") {
+        bird.update();
+        frames++;
+      }
+
+      pipes.draw();
+      fg.draw();
+      bird.draw();
+
+      ctx.restore();
+
+      requestAnimationFrame(loop);
+    }
+
+    function initGame() {
+      gameState = "START";
+      isPaused = false;
+      score = 0;
+      frames = 0;
+      bird.init();
+      pipes.items = [];
+      natureBg.init();
+      showScreen("start-screen");
+      document.getElementById("hud-score").classList.add("hidden");
+      document.getElementById("pause-btn").classList.add("hidden");
+
+      // Play Menu Music
+      sounds.bgm.pause();
+      sounds.bgm.currentTime = 0;
+      sounds.menu.currentTime = 0;
+      sounds.menu
+        .play()
+        .catch((e) =>
+          console.log("Menu Audio play failed (likely autoplay):", e),
+        );
+    }
+
+    function startGame() {
+      gameState = "PLAYING";
+      isPaused = false;
+      score = 0;
+      frames = 0;
+      bird.init();
+      pipes.items = [];
+      showScreen(null);
+      document.getElementById("hud-score").classList.remove("hidden");
+      document.getElementById("hud-score").innerText = 0;
+      document.getElementById("pause-btn").classList.remove("hidden");
+
+      // Stop Menu Music, Start Game Music
+      sounds.menu.pause();
+      sounds.menu.currentTime = 0;
+
+      sounds.bgm.currentTime = 0;
+      sounds.bgm.play().catch((e) => console.log("Audio play failed:", e));
+    }
+
+    function gameOver() {
+      if (gameState === "GAMEOVER") return;
+      gameState = "GAMEOVER";
+      isPaused = false;
+      playSound("hit");
+      sounds.bgm.pause();
+
+      if (score > highScore) {
+        highScore = score;
+        localStorage.setItem("flappyNatureScore", highScore);
+      }
+      document.getElementById("hud-score").classList.add("hidden");
+      document.getElementById("pause-btn").classList.add("hidden");
+      document.getElementById("end-score").innerText = score;
+      document.getElementById("best-score").innerText = highScore;
+      showScreen("gameover-screen");
+    }
+
+    function showScreen(id) {
+      document
+        .querySelectorAll(".ui-layer")
+        .forEach((el) => el.classList.add("hidden"));
+      if (id) document.getElementById(id).classList.remove("hidden");
+    }
+
+    function togglePause() {
+      if (gameState !== "PLAYING") return;
+      isPaused = !isPaused;
+      if (isPaused) {
+        showScreen("pause-screen");
+        sounds.bgm.pause();
+      } else {
+        showScreen(null);
+        sounds.bgm.play().catch(() => { });
+      }
+    }
+
+    function playSound(name) {
+      if (sounds[name]) {
+        sounds[name].currentTime = 0;
+        sounds[name]
+          .play()
+          .catch((e) => console.log("Sound play failed:", e));
+      }
+    }
+
+    // Controls
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space" || e.code === "ArrowUp") {
+        if (gameState === "PLAYING" && !isPaused) bird.flap();
+        else if (gameState === "START") startGame();
+      }
+      if (e.code === "Escape" || e.code === "KeyP") {
+        togglePause();
+      }
+    });
+
+    // Global interaction listener for autoplay policy
+    document.body.addEventListener(
+      "click",
+      () => {
+        if (gameState === "START" && sounds.menu.paused) {
+          sounds.menu
+            .play()
+            .catch((e) => console.log("Menu play failed:", e));
+        }
+        if (gameState === "PLAYING" && sounds.bgm.paused) {
+          sounds.bgm.play().catch((e) => console.log("BGM play failed:", e));
+        }
+      },
+      { once: false },
+    ); // keep checking potentially
+
+    canvas.addEventListener("mousedown", (e) => {
+      if (gameState === "PLAYING" && !isPaused) {
+        bird.flap();
+      } else if (gameState === "START") {
+        startGame();
+      }
+    });
+
+    canvas.addEventListener("touchstart", (e) => {
+      e.preventDefault();
+      if (gameState === "PLAYING" && !isPaused) {
+        bird.flap();
+      } else if (gameState === "START") {
+        startGame();
+      }
+    }, { passive: false });
+
+    // UI Click Events
+    document.getElementById("pause-btn").onclick = (e) => {
+      e.stopPropagation();
+      togglePause();
+    };
+
+    document.getElementById("btn-resume").onclick = togglePause;
+    document.getElementById("btn-pause-restart").onclick = startGame;
+    document.getElementById("btn-pause-main").onclick = initGame;
+
+    document.getElementById("btn-play").onclick = startGame;
+    document.getElementById("btn-restart").onclick = startGame;
+
+    document.getElementById("btn-main-menu").onclick = initGame;
+
+    document.getElementById("btn-how").onclick = () =>
+      showScreen("how-screen");
+    document.getElementById("btn-credits").onclick = () =>
+      showScreen("credits-screen");
+
+    document.querySelectorAll(".btn-back").forEach((btn) => {
+      btn.onclick = () => showScreen("start-screen");
+    });
+
+    resize();
+    initGame();
+    loop();
+  </script>
+</body>
+
+</html>
